@@ -1,0 +1,128 @@
+@use 'materialize-css/sass/components/color-variables' as materialize_color;
+@import "base";
+
+// Cmd+K search overlay (command_palette.js)
+
+$command-palette-match-color: materialize_color.color("amber", "lighten-4");
+
+#command-palette {
+  position: fixed;
+  top: $nav-height + 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  width: 560px;
+  max-width: calc(100vw - 32px);
+  background: white;
+  border-radius: 4px;
+  box-shadow: $box-shadow;
+  font-size: $font-size-small-middle;
+
+  .command-palette-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    height: 48px;
+
+    .material-icons {
+      color: $label-color;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      // materialize.overrides.scss underlines every focused text input with !important
+      border: none !important;
+      box-shadow: none !important;
+      outline: none;
+      font-size: $font-size-middle;
+      color: $text-color;
+    }
+
+    .command-palette-counter {
+      color: $label-color;
+      white-space: nowrap;
+    }
+
+    a {
+      display: flex;
+      border-radius: 50%;
+
+      &:hover {
+        background: materialize_color.color("grey", "lighten-3");
+      }
+    }
+  }
+
+  .command-palette-results {
+    margin: 0;
+    max-height: 50vh;
+    overflow-y: auto;
+
+    &:not(:empty) {
+      border-top: 1px solid $border-color;
+      padding: 4px 0;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 16px;
+    }
+
+    .command-palette-group {
+      font-size: $font-size-small;
+      text-transform: uppercase;
+      color: $label-color;
+    }
+
+    .command-palette-result {
+      cursor: pointer;
+      color: $text-color;
+
+      .material-icons {
+        font-size: 20px;
+        color: $label-color;
+      }
+
+      &:hover {
+        background: materialize_color.color("grey", "lighten-4");
+      }
+
+      &.selected {
+        background: materialize_color.color("grey", "lighten-3");
+      }
+    }
+
+    .command-palette-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      mark {
+        background: $command-palette-match-color;
+        color: inherit;
+      }
+    }
+
+    .command-palette-context {
+      color: $label-color;
+      font-size: $font-size-small;
+      white-space: nowrap;
+    }
+
+    .command-palette-empty {
+      color: $label-color;
+    }
+  }
+}
+
+.slick-header-column.command-palette-match,
+#navigation #menu li.item.command-palette-match {
+  background: $command-palette-match-color !important;
+}

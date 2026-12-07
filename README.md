@@ -31,6 +31,7 @@ and other tools to make grids easy to build as well as flexible configurations.
       - [Column options](#column-options)
       - [Grid styles](#grid-styles)
       - [Resize the two grids of a screen](#resize-the-two-grids-of-a-screen)
+      - [Search pages and columns](#search-pages-and-columns)
       - [Grid options](#grid-options)
       - [Grid actions](#grid-actions)
       - [Grid behaviors](#grid-behaviors)
@@ -761,6 +762,15 @@ When the grids are side by side, a drag folds the toolbar buttons that do not fi
 On load and on a window resize, when a grid would be below its minimum (for example a size saved on a bigger window), the other grid gets smaller. This is not saved, so a bigger window brings the saved size back. When the grids are side by side and the window is too narrow for both minimums, the screen keeps their sum as its minimum width and scrolls sideways.
 
 If the grids use absolute positioning, anchor the second grid with `right: 0` (or `bottom: 0`), not a fixed `left:` or `top:` offset, so it follows the new size.
+
+#### Search pages and columns
+
+`Cmd+K` on macOS (`Ctrl+K` on other systems) opens a search box. It finds, without regard to case:
+
+* the columns of the grids on the current screen (column header text),
+* the pages of the left menu (menu item titles).
+
+Column matches come first, then page matches. `↑` and `↓` (keys or buttons) move through the matches, and the box shows the position, for example `2 of 3`, or `No results`. The selected column scrolls into view with its header highlighted. The selected page is highlighted in the menu, with its group opened. `Enter` or a click opens the page, or closes the box on the column. `Esc` or a click outside closes the box and removes the highlights. Hidden columns and hidden menu items are not searched.
 
 #### Grid options
 
