@@ -19,6 +19,9 @@ WulinMaster.configure do |config|
   # The default master detail color
   # config.master_detail_color_theme = 'teal'
 
+  # Drag the title of a popup to move it in the window
+  # config.draggable_modal = false
+
   # The default button mode for the whole app
   # config.button_mode = 'split'
 

@@ -24,7 +24,8 @@ form {
     z-index: 1040;
     width: 100%;
     left: 0px;
-    background-color: white;
+    background-color: $main-color;
+    color: white;
     height: 70px;
     padding-left: 30px;
     padding-top: 22px;
@@ -170,6 +171,12 @@ form {
 
   label.textarea-label {
     top: 0.3rem;
+  }
+}
+
+.modal-draggable {
+  .title, .modal-header, .modal-title {
+    cursor: move;
   }
 }
 

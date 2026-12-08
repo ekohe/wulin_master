@@ -40,8 +40,11 @@
         onCloseEnd: function(modal, trigger) {
           $('#confirm-content').text('Are you sure to do this ?');
           $('#confirm-modal .modal-title').text('Confirmation');
+          // The modal stays in the page, so center the next one again after a drag
+          $(modal).css({ left: '', right: '', margin: '' });
         }
       });
+      Ui.dragModalByTitle($('#confirm-modal'));
 
       $('#error-modal').modal({
         onCloseEnd: function(modal, trigger) {
