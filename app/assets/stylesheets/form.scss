@@ -174,8 +174,17 @@ form {
   }
 }
 
-.modal-draggable {
-  .title, .modal-header, .modal-title {
+// Title bar of a popup in the theme color. !important wins over the grid header colors when the bar is a grid header
+.modal-title-bar {
+  background-color: $main-color !important;
+  color: white;
+  h2, a, i {
+    color: white !important;
+  }
+}
+
+.modal-drag-enabled .modal-draggable {
+  .title, .modal-header, .modal-title, .modal-title-bar {
     cursor: move;
   }
 }

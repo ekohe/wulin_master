@@ -526,7 +526,7 @@ window.Ui = {
       )
       .prependTo($headerModal);
 
-    this.dragModalByTitle($headerModal);
+    $headerModal.addClass('modal-draggable');
     return $headerModal;
   },
 
@@ -585,30 +585,8 @@ window.Ui = {
     var $modelFooter = $('<div/>').addClass('modal-footer').attr('id','modal-footer').appendTo($modelModal);
 
     window.__globalWillAppend = false;
-    this.dragModalByTitle($modelModal);
+    $modelModal.addClass('modal-draggable');
     return $modelModal;
-  },
-
-  // Drag the title or header to move the modal anywhere in the window
-  dragModalByTitle: function ($modal) {
-    if (!window._draggable_modal) return;
-
-    $modal.addClass('modal-draggable').on('mousedown', '.title, .modal-header, .modal-title', (e) => {
-      e.preventDefault();
-      const rect = $modal[0].getBoundingClientRect();
-      const offsetX = e.clientX - rect.left;
-      const offsetY = e.clientY - rect.top;
-      // Materialize centers the modal with left: 0, right: 0 and auto margins, so a left alone does not move it
-      $modal.css({ left: rect.left, top: rect.top, right: 'auto', margin: 0 });
-
-      $(document).on('mousemove.modalDrag', (e) => {
-        $modal.css({
-          left: Math.min(Math.max(e.clientX - offsetX, 0), window.innerWidth - rect.width),
-          top: Math.min(Math.max(e.clientY - offsetY, 0), window.innerHeight - rect.height),
-        });
-      });
-      $(document).one('mouseup.modalDrag', () => $(document).off('mousemove.modalDrag'));
-    });
   },
 
   createJsonViewModal: function (jsonData) {
@@ -662,3 +640,25 @@ window.Ui = {
     return data;
   },
 };
+
+// With config.draggable_modal, drag the title bar of a .modal-draggable modal to move it anywhere in the window
+if (window._draggable_modal) {
+  document.documentElement.classList.add('modal-drag-enabled');
+  $(document).on('mousedown', '.modal-draggable .title, .modal-draggable .modal-header, .modal-draggable .modal-title, .modal-draggable .modal-title-bar', (e) => {
+    e.preventDefault();
+    const $modal = $(e.currentTarget).closest('.modal-draggable');
+    const rect = $modal[0].getBoundingClientRect();
+    const offsetX = e.clientX - rect.left;
+    const offsetY = e.clientY - rect.top;
+    // Materialize centers the modal with left: 0, right: 0 and auto margins, so a left alone does not move it
+    $modal.css({ left: rect.left, top: rect.top, right: 'auto', margin: 0 });
+
+    $(document).on('mousemove.modalDrag', (e) => {
+      $modal.css({
+        left: Math.min(Math.max(e.clientX - offsetX, 0), window.innerWidth - rect.width),
+        top: Math.min(Math.max(e.clientY - offsetY, 0), window.innerHeight - rect.height),
+      });
+    });
+    $(document).one('mouseup.modalDrag', () => $(document).off('mousemove.modalDrag'));
+  });
+}
