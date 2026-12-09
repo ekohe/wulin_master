@@ -4,7 +4,7 @@
       = render :template => 'homepage/dashboard'
     - rescue
 
-#confirm-modal.info-modal.modal
+#confirm-modal.info-modal.modal.modal-draggable
   .modal-content
     %h5.modal-title Confirmation
     #confirm-content.modal-message Are you sure to do this ?
@@ -44,7 +44,6 @@
           $(modal).css({ left: '', right: '', margin: '' });
         }
       });
-      Ui.dragModalByTitle($('#confirm-modal'));
 
       $('#error-modal').modal({
         onCloseEnd: function(modal, trigger) {
