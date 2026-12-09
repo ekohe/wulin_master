@@ -661,4 +661,17 @@ if (window._draggable_modal) {
     });
     $(document).one('mouseup.modalDrag', () => $(document).off('mousemove.modalDrag'));
   });
+
+  // Materialize closes a modal by animating top from endingTop to startingTop, so a dragged modal jumped back before it faded out.
+  // A dragged modal has a px top: close it there, then restore the options for the next open.
+  const animateOut = M.Modal.prototype._animateOut;
+  M.Modal.prototype._animateOut = function () {
+    const top = this.el.style.top;
+    if (!this.el.classList.contains('modal-draggable') || !top.endsWith('px')) return animateOut.call(this);
+
+    const { startingTop, endingTop } = this.options;
+    this.options.startingTop = this.options.endingTop = top;
+    animateOut.call(this);
+    Object.assign(this.options, { startingTop, endingTop });
+  };
 }
