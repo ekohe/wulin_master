@@ -5,6 +5,49 @@ require "spec_helper"
 describe WulinMaster::ColumnFilter do
   subject(:query) { WulinMaster::GridState }
 
+  describe "date comparisons" do
+    let(:timestamps) do
+      query.from(<<~SQL.squish)
+        (VALUES (1, TIMESTAMP '2026-01-31 23:59:59'),
+                (2, TIMESTAMP '2026-02-01 10:15:45'),
+                (3, TIMESTAMP '2026-02-01 10:16:00'),
+                (4, TIMESTAMP '2026-02-01 23:00:00'))
+        AS grid_states(id, created_at)
+      SQL
+    end
+
+    let(:formatted_dates) do
+      query.from(<<~SQL.squish)
+        (VALUES (1, '31/01/2026'), (2, '01/02/26 11:15'), (3, '2026-02-01T11:16:30'),
+                (4, '02/02/2026'), (5, ''), (6, 'not scheduled'), (7, NULL))
+        AS grid_states(id, date_label)
+      SQL
+    end
+
+    it "compares timestamps using the column's time zone and the precision entered" do
+      column = FakeClass.new(:created_at, GridStateGrid, time_zone: "Europe/Paris")
+
+      result = column.apply_filter(timestamps, "> 01/02/2026 11:15 & <= 2026-02-01")
+
+      expect(result.pluck(:id)).to eq [3]
+    end
+
+    it "compares a date SQL expression chronologically" do
+      column = FakeClass.new(:report_date, GridStateGrid, sql_expression: "grid_states.created_at::date", sql_type: :date)
+
+      expect(column.apply_filter(timestamps, "<01/02/26").pluck(:id)).to eq [1]
+      expect(column.apply_filter(timestamps, "<31/02/26").pluck(:id)).to be_empty
+    end
+
+    it "normalizes formatted text dates for comparison" do
+      column = FakeClass.new(:report_date, GridStateGrid, sql_expression: "grid_states.date_label", sql_type: :string)
+
+      expect(column.apply_filter(formatted_dates, ">=31/01/26 & <=01/02/26 11:15").pluck(:id)).to match_array([1, 2])
+      expect(column.apply_filter(formatted_dates, ">01/02/26 11:16:29 & <02/02/26").pluck(:id)).to eq [3]
+      expect(column.apply_filter(formatted_dates, "31/01").pluck(:id)).to eq [1]
+    end
+  end
+
   describe "#filter_by_datetime" do
     it "uses the Rails app time zone by default" do
       fc = FakeClass.new(:created_at, GridStateGrid)

@@ -7,6 +7,9 @@ module WulinMaster
     NUMERIC_TYPES = %i[integer float decimal].freeze
     # A whole filter value such as "<200" or ">= 12.5"
     NUMERIC_COMPARISON = /\A\s*(<=|>=|<|>|=)\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*\z/
+    TEMPORAL_TYPES = %i[date datetime].freeze
+    DATE_COMPARISON = /\A\s*(<=|>=|<|>)\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/(?:\d{4}|\d{2}))(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?))?\s*\z/
+    TEXT_DATE_TIME = "([ T](?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?)?$"
 
     # Apply a where condition on the query to filter the result set with the filtering value
     def apply_filter(query, filtering_value, filtering_operator = "equals")
@@ -16,6 +19,11 @@ module WulinMaster
 
       # Search by NULL
       return filter_by_null(query, filtering_value, filtering_operator, adapter) if filtering_value.to_s.casecmp("null").zero?
+
+      if filtering_operator == "equals" && filtering_value.to_s.lstrip.start_with?("<", ">") && model < ActiveRecord::Base
+        comparison_query = apply_date_comparisons(query, filtering_value)
+        return comparison_query if comparison_query
+      end
 
       # Although RoleUser `belongs_to` user, User (in WulinOAuth) doesn't provide
       # `has_many` relationship to RoleUser since it is not inherited from
@@ -27,6 +35,77 @@ module WulinMaster
     end
 
     private
+
+    def apply_date_comparisons(query, value)
+      return if reflection && !(reflection.klass < ActiveRecord::Base)
+
+      type = reflection ? column_type(reflection.klass, source) : sql_type
+      expression = @options[:sql_expression]
+      native = TEMPORAL_TYPES.include?(type)
+      text = %i[string text].include?(type) || (type == :unknown && expression)
+      return unless native || text
+
+      clauses = value.to_s.split("&", -1).map { |part| date_comparison(part, type) }
+      return (query.none if native) if clauses.any?(&:nil?)
+
+      field = expression || (reflection ? "#{relation_table_name}.#{source}" : "#{model.table_name}.#{source}")
+      clauses.reduce(query) do |relation, (operator, bound)|
+        case type
+        when :date
+          relation.where("(#{field}) #{operator} ?::timestamp", bound)
+        when :datetime
+          relation.where("((#{field})::timestamptz AT TIME ZONE ?) #{operator} ?::timestamp", time_zone_offset, bound)
+        else
+          compare_formatted_date(relation, field, operator, bound)
+        end
+      end
+    end
+
+    def date_comparison(part, type)
+      match = DATE_COMPARISON.match(part)
+      return unless match
+
+      operator, date, time = match.captures
+      format = "%Y-%m-%d"
+      if date.include?("/")
+        date = date.sub(/\/(\d{2})\z/, '/20\1')
+        format = (type == :date && WulinMaster.config.date_format == "us") ? "%m/%d/%Y" : "%d/%m/%Y"
+      end
+      clock = time || "00:00:00"
+      clock += ":00" if clock.length == 5
+      start = DateTime.strptime("#{date} #{clock}", "#{format} %H:%M:%S")
+      return if start.year < 1
+
+      if %w[<= >].include?(operator)
+        # Include or exclude the entire day, minute or second shown in the filter.
+        start += case time&.length
+        when 5 then Rational(1, 1440)
+        when 8 then Rational(1, 86_400)
+        else 1
+        end
+        operator = (operator == "<=") ? "<" : ">="
+      end
+      [operator, start.strftime("%Y-%m-%d %H:%M:%S")]
+    rescue ArgumentError
+      nil
+    end
+
+    def compare_formatted_date(query, field, operator, bound)
+      # Normalize values produced by report views. Unrecognized text becomes NULL
+      # so blanks and other labels never cause PostgreSQL casting errors.
+      value = "btrim((#{field})::text)"
+      iso = "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])" + TEXT_DATE_TIME
+      slash = "^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/"
+      four_digit = slash + "([0-9]{4})" + TEXT_DATE_TIME
+      two_digit = slash + "([0-9]{2})" + TEXT_DATE_TIME
+      query.where(<<~SQL.squish, iso, four_digit, four_digit, '\3-\2-\1\4', two_digit, two_digit, '20\3-\2-\1\4', bound)
+        overlay('0000-00-00 00:00:00' placing replace(
+          CASE WHEN #{value} ~ ? THEN #{value}
+               WHEN #{value} ~ ? THEN regexp_replace(#{value}, ?, ?)
+               WHEN #{value} ~ ? THEN regexp_replace(#{value}, ?, ?)
+          END, 'T', ' ') from 1) COLLATE "C" #{operator} ?
+      SQL
+    end
 
     def filter_by_null(query, _filtering_value, filtering_operator, adapter)
       operator = case filtering_operator
