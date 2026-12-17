@@ -186,8 +186,8 @@ var checkTheBox = function (name, scope) {
   var $scope = $(scope);
   // Check flag when change value of the box
   $scope
-    .off('keyup', 'input:text, input:password, textarea')
-    .on('keyup', 'input:text, input:password, textarea', function (e) {
+    .off('input', 'input:text, input:password, textarea')
+    .on('input', 'input:text, input:password, textarea', function (e) {
       $(
         'input.target_flag:checkbox[data-target-id="' +
           $(e.currentTarget).attr('data-target-id') +
