@@ -64,7 +64,7 @@
 
       // Hook between the filter input box and the data loader setFilter
       // Applay filter after 1000ms
-      $($grid.getHeaders()).off('keyup', 'input').on('keyup', 'input', function(e) {
+      $($grid.getHeaders()).off('input', 'input').on('input', 'input', function(e) {
         // When columns are frozen the right pane scrolls horizontally; $canvasTopR is index 1.
         // Input positions are relative to their own pane, so measure against that pane's width.
         var $canvases = $grid.getCanvases();
@@ -73,21 +73,18 @@
         var containerWidth = hasPinned ? $scrollViewPort.innerWidth() : $grid.container.innerWidth();
         var inputLeft = $(this).position().left + $(this).outerWidth();
         var inputRight = $(this).position().left - $scrollViewPort.scrollLeft() + $(this).outerWidth();
-        var ignoreKeyCodes = [9, 224, 13];
 
         if ((containerWidth - inputRight) < 0) {
           $scrollViewPort.scrollLeft(inputLeft - containerWidth);
         }
 
-        if (ignoreKeyCodes.indexOf(e.which) == -1) {
-          delay(function(){
-            updateCurrentFilters();
-            applyCurrentFilters(currentFilters);
-            setCurrentFilter();
+        delay(function(){
+          updateCurrentFilters();
+          applyCurrentFilters(currentFilters);
+          setCurrentFilter();
 
-            trigger(self.onFilterLoaded, {filterData:currentFiltersApplied});
-          }, 1000);
-        }
+          trigger(self.onFilterLoaded, {filterData:currentFiltersApplied});
+        }, 1000);
       });
     }
 
